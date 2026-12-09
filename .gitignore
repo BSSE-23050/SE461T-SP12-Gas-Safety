@@ -1,0 +1,23 @@
+# PlatformIO
+.pio/
+.vscode/.browse*
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+.vscode/ipch
+
+# Secrets: certificates and keys are generated locally, never committed
+security/out/
+*.key
+*.pem
+*.crt
+*.p12
+.env
+
+# Python
+__pycache__/
+.venv/
+*.pyc
+
+# OS
+.DS_Store
+Thumbs.db

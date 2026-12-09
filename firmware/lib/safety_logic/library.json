@@ -1,0 +1,7 @@
+{
+  "name": "safety_logic",
+  "version": "0.1.0",
+  "description": "Hardware-independent 2oo3 voting and safety state machine (no Arduino dependencies, testable on a PC).",
+  "frameworks": "*",
+  "platforms": "*"
+}
