@@ -100,9 +100,38 @@ void test_one_bad_sensor_is_ignored() {
     for (int i = 0; i < 10; ++i) TEST_ASSERT_EQUAL(State::SAFE, tick(2, 2, 95));
 }
 
+static State tickDisagreeFor(uint32_t ms) {
+    State s = fsm->state();
+    for (uint32_t t = 0; t < ms; t += 100) s = tick(NAN, NAN, 12);
+    return s;
+}
+
+void test_brief_disagreement_is_not_a_fault() {
+    warmUp();
+    // Turning knobs one at a time: sensors disagree for a moment (Wokwi test T16)
+    TEST_ASSERT_EQUAL(State::SAFE, tickDisagreeFor(500));
+    TEST_ASSERT_EQUAL(State::SAFE, tickFor(500, 2.0f));
+}
+
+void test_leak_while_knobs_turned_one_by_one_reaches_danger() {
+    warmUp();
+    tick(25, 0, 0);   // knob 1 up: only sensor 1 is off -> vote OK
+    tick(25, 12, 0);  // knob 2 half way: all three disagree
+    tick(25, 12, 0);
+    TEST_ASSERT_EQUAL(State::DANGER, tick(25, 24, 0));  // settled: 2 of 3 agree
+}
+
+void test_disagreement_during_danger_still_shuts_off_on_time() {
+    warmUp();
+    TEST_ASSERT_EQUAL(State::DANGER, tick(25, 25, 25));
+    tickFor(2500, 25.0f);
+    TEST_ASSERT_EQUAL(State::SHUTOFF, tickDisagreeFor(700));
+}
+
 void test_two_dead_sensors_cause_sensor_fault() {
     warmUp();
-    TEST_ASSERT_EQUAL(State::SENSOR_FAULT, tick(NAN, NAN, 12));
+    TEST_ASSERT_EQUAL(State::SAFE, tick(NAN, NAN, 12));
+    TEST_ASSERT_EQUAL(State::SENSOR_FAULT, tickDisagreeFor(1000));
     safety::Outputs o = safety::outputsFor(State::SENSOR_FAULT);
     TEST_ASSERT_FALSE(o.valveOpen);
     TEST_ASSERT_TRUE(o.fanOn);
@@ -131,6 +160,9 @@ int main() {
     RUN_TEST(test_co_alone_triggers_alarm);
     RUN_TEST(test_reset_while_gas_high_stays_shutoff);
     RUN_TEST(test_one_bad_sensor_is_ignored);
+    RUN_TEST(test_brief_disagreement_is_not_a_fault);
+    RUN_TEST(test_leak_while_knobs_turned_one_by_one_reaches_danger);
+    RUN_TEST(test_disagreement_during_danger_still_shuts_off_on_time);
     RUN_TEST(test_two_dead_sensors_cause_sensor_fault);
     RUN_TEST(test_anomaly_during_danger_shuts_off_immediately);
     RUN_TEST(test_anomaly_in_safe_raises_early_warning);
