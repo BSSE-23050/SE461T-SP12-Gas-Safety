@@ -6,7 +6,7 @@ An ESP32 node (simulated in Wokwi) monitors one factory zone. Three redundant me
 
 | Phase | What | Owner | Status |
 |---|---|---|---|
-| 1 | Wokwi circuit, firmware, voting, FSM | M1 | ✅ Done (18 unit tests pass) |
+| 1 | Wokwi circuit, firmware, voting, FSM | M1 | ✅ Done (21 unit tests pass) |
 | 2 | MQTT, offline buffer, measurements | M2 | ⏳ |
 | 3 | Docker stack: Mosquitto, Node-RED, InfluxDB, Grafana | M3 | ⏳ |
 | 4 | Requirements, architecture, threat model | All | ⏳ |
@@ -82,7 +82,7 @@ The serial monitor prints `[STATE]` lines on every change and a JSON telemetry l
 | WARNING | CH4 ≥ 10 %LEL or CO ≥ 35 ppm (leave only below 8 % / 30 ppm) | Yellow, beeps, fan ON |
 | DANGER | CH4 ≥ 20 %LEL or CO ≥ 100 ppm (leave only below 18 % / 90 ppm) | Red, continuous buzzer, fan ON |
 | SHUTOFF | DANGER for more than 3 s, or a TinyML anomaly during DANGER | Valve CLOSED, fan ON, alarm. Latched until gas is clear AND reset is pressed |
-| SENSOR_FAULT | Fewer than 2 methane sensors agree | Yellow + red, fan ON, valve CLOSED. Latched until reset |
+| SENSOR_FAULT | Fewer than 2 methane sensors agree for 1 s continuously (a brief disagreement while gas spreads is ignored) | Yellow + red, fan ON, valve CLOSED. Latched until reset |
 
 **Voting (2oo3):** take the median of the 3 readings. Any sensor more than 5 %LEL away from it, or returning no or an impossible value, is marked faulty. At least 2 healthy sensors are needed; otherwise the node enters SENSOR_FAULT.
 
