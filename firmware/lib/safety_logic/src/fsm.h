@@ -23,6 +23,9 @@ struct Thresholds {
     float coDangerClearPpm = 90.0f;
     uint32_t warmupMs = 5000;
     uint32_t dangerToShutoffMs = 3000;
+    // Voting must fail continuously this long before SENSOR_FAULT. Gas does not
+    // reach three sensors at the same instant, so a brief disagreement is normal.
+    uint32_t faultConfirmMs = 1000;
 };
 
 struct FsmInput {
@@ -68,6 +71,8 @@ private:
     bool started_ = false;
     uint32_t bootMs_ = 0;
     uint32_t dangerSinceMs_ = 0;
+    bool votePending_ = false;  // vote failing, not yet confirmed as a fault
+    uint32_t voteFailSinceMs_ = 0;
     bool changed_ = false;
 };
 

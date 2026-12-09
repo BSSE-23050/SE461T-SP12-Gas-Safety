@@ -99,9 +99,23 @@ State SafetyFsm::step(const FsmInput& in) {
     }
 
     if (!in.voteOk) {
-        enter(State::SENSOR_FAULT, in.nowMs);
+        if (!votePending_) {
+            votePending_ = true;
+            voteFailSinceMs_ = in.nowMs;
+        }
+        if (state_ == State::SENSOR_FAULT ||
+            in.nowMs - voteFailSinceMs_ >= t_.faultConfirmMs) {
+            enter(State::SENSOR_FAULT, in.nowMs);
+            return state_;
+        }
+        // Not confirmed yet: hold the current state, but never delay a shutoff
+        // that is already due.
+        if (state_ == State::DANGER && in.nowMs - dangerSinceMs_ >= t_.dangerToShutoffMs) {
+            enter(State::SHUTOFF, in.nowMs);
+        }
         return state_;
     }
+    votePending_ = false;
 
     // SENSOR_FAULT is also latched: the valve was closed for safety, so a
     // person must confirm with the reset button before gas flows again.

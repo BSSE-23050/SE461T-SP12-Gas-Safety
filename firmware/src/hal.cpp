@@ -10,6 +10,8 @@ namespace hal {
 namespace {
 
 DHTesp dht;
+constexpr uint8_t kBuzzerChannel = 0;  // LEDC (PWM) channel for the buzzer
+constexpr uint8_t kBuzzerResolutionBits = 8;
 bool buzzerOn = false;
 bool lastButtonLevel = HIGH;
 uint32_t lastButtonChangeMs = 0;
@@ -32,6 +34,12 @@ void begin() {
         pinMode(pin, OUTPUT);
         digitalWrite(pin, LOW);  // fan off, valve CLOSED, all LEDs off
     }
+
+    // Set up the buzzer PWM once. tone()/noTone() re-create the LEDC channel on
+    // every call and log "LEDC is not initialized" when stopping a finished tone.
+    ledcSetup(kBuzzerChannel, cfg::kBuzzerFreqHz, kBuzzerResolutionBits);
+    ledcAttachPin(cfg::kPinBuzzer, kBuzzerChannel);
+    ledcWriteTone(kBuzzerChannel, 0);
 
     dht.setup(cfg::kPinDht, DHTesp::DHT22);
 }
@@ -75,11 +83,7 @@ void setLeds(bool green, bool yellow, bool red) {
 void setBuzzer(bool on) {
     if (on == buzzerOn) return;
     buzzerOn = on;
-    if (on) {
-        tone(cfg::kPinBuzzer, cfg::kBuzzerFreqHz);
-    } else {
-        noTone(cfg::kPinBuzzer);
-    }
+    ledcWriteTone(kBuzzerChannel, on ? cfg::kBuzzerFreqHz : 0);
 }
 
 void setFan(bool on) { digitalWrite(cfg::kPinRelayFan, on); }
